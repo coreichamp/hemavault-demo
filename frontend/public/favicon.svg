@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Blood drop (flat) -->
+  <path d="M16 2
+           C16 2, 5 16, 5 22
+           A11 11 0 0 0 27 22
+           C27 16, 16 2, 16 2 Z"
+        fill="#c0392b"/>
+
+  <!-- Vault keyhole (flat white) -->
+  <circle cx="16" cy="19" r="3" fill="#ffffff"/>
+  <rect x="14.5" y="19" width="3" height="5.5" fill="#ffffff"/>
+</svg>

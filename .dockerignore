@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+**/.DS_Store
+.git
+.gitignore
+.vscode
+.idea
+*.md
+*.log
+cloudrun/deploy.sh
+docker-compose*.yml
+scripts/
