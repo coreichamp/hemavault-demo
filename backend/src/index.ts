@@ -11,6 +11,7 @@ import usersRouter from './routes/users'
 import measurementsRouter from './routes/measurements'
 import adminDevicesRouter from './routes/admin/devices'
 import adminUsersRouter from './routes/admin/users'
+import adminPatientsRouter from './routes/admin/patients'
 import settingsRouter from './routes/settings'
 
 const app = express()
@@ -53,6 +54,7 @@ app.use('/users', usersRouter)
 app.use('/measurements', measurementsRouter)
 app.use('/admin/devices', adminDevicesRouter)
 app.use('/admin/users', adminUsersRouter)
+app.use('/admin/patients', adminPatientsRouter)
 app.use('/settings', settingsRouter)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }))
 

@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage'
 import MeasurementDetailPage from './pages/MeasurementDetailPage'
 import DevicesPage from './pages/admin/DevicesPage'
 import UsersPage from './pages/admin/UsersPage'
+import PatientsPage from './pages/admin/PatientsPage'
 import SettingsPage from './pages/SettingsPage'
 
 const queryClient = new QueryClient({
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/measurements/:id" element={<ProtectedRoute><MeasurementDetailPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute adminOnly><SettingsPage /></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute adminOnly><UsersPage /></ProtectedRoute>} />
+            <Route path="/admin/patients" element={<ProtectedRoute adminOnly><PatientsPage /></ProtectedRoute>} />
             <Route path="/admin/devices" element={<ProtectedRoute adminOnly><DevicesPage /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
