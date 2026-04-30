@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import postgres from 'postgres'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { ne } from 'drizzle-orm'
-import { users, devices, measurements } from './db/schema'
+import { users, devices, measurements, patients } from './db/schema'
 import * as schema from './db/schema'
 import { generateApiKey, hashApiKey } from './utils/crypto'
 import { config } from './config'
@@ -70,6 +70,29 @@ const DEVICES_PER_USER = [
   { suffix: 'Portable Scanner' },
 ]
 
+const DEMO_PATIENTS = [
+  { hn: '6701001', firstName: 'สมชาย', lastName: 'วงศ์สกุล', dob: '1985-03-15', gender: 'male', bloodType: 'O+', phone: '081-234-5678' },
+  { hn: '6701002', firstName: 'สมหญิง', lastName: 'แสงทอง', dob: '1990-07-22', gender: 'female', bloodType: 'A+', phone: '089-876-5432' },
+  { hn: '6701003', firstName: 'ประยุทธ์', lastName: 'ศรีสุข', dob: '1978-11-03', gender: 'male', bloodType: 'B+', phone: '062-111-2222' },
+  { hn: '6701004', firstName: 'วิภาวี', lastName: 'เจริญผล', dob: '1995-01-28', gender: 'female', bloodType: 'AB+', phone: '091-333-4444' },
+  { hn: '6701005', firstName: 'ธนกฤต', lastName: 'พิทักษ์', dob: '1982-06-10', gender: 'male', bloodType: 'O-', phone: '085-555-6666' },
+  { hn: '6701006', firstName: 'พิมพ์ใจ', lastName: 'รัตนะ', dob: '1988-09-18', gender: 'female', bloodType: 'A-', phone: '095-777-8888' },
+  { hn: '6701007', firstName: 'อนุชา', lastName: 'บุญมี', dob: '1972-12-25', gender: 'male', bloodType: 'B-', phone: '063-999-0000' },
+  { hn: '6701008', firstName: 'กัลยา', lastName: 'สุวรรณ', dob: '1998-04-07', gender: 'female', bloodType: 'O+', phone: '082-123-4567' },
+  { hn: '6701009', firstName: 'วิชัย', lastName: 'ทองดี', dob: '1965-08-14', gender: 'male', bloodType: 'A+', phone: '086-234-5678' },
+  { hn: '6701010', firstName: 'นภาพร', lastName: 'มั่งมี', dob: '1993-02-20', gender: 'female', bloodType: 'B+', phone: '094-345-6789' },
+  { hn: '6701011', firstName: 'สุรชัย', lastName: 'พงศ์พันธ์', dob: '1980-10-05', gender: 'male', bloodType: 'AB-', phone: '061-456-7890' },
+  { hn: '6701012', firstName: 'อรุณี', lastName: 'จันทร์เพ็ญ', dob: '1975-05-30', gender: 'female', bloodType: 'O+', phone: '083-567-8901' },
+  { hn: '6701013', firstName: 'ภูมิพัฒน์', lastName: 'ชัยวัฒน์', dob: '2000-03-12', gender: 'male', bloodType: 'A+', phone: '092-678-9012' },
+  { hn: '6701014', firstName: 'จิราภา', lastName: 'อินทร์แก้ว', dob: '1987-07-08', gender: 'female', bloodType: 'B-', phone: '064-789-0123' },
+  { hn: '6701015', firstName: 'ชาตรี', lastName: 'โพธิ์ทอง', dob: '1970-01-17', gender: 'male', bloodType: 'O-', phone: '084-890-1234' },
+  { hn: '6701016', firstName: 'ปวีณา', lastName: 'ลิ้มประสิทธิ์', dob: '1992-11-23', gender: 'female', bloodType: 'AB+', phone: '096-901-2345' },
+  { hn: '6701017', firstName: 'กิตติพงศ์', lastName: 'ศิริมงคล', dob: '1983-09-01', gender: 'male', bloodType: 'A-', phone: '065-012-3456' },
+  { hn: '6701018', firstName: 'รัชนี', lastName: 'ปัญญาดี', dob: '1968-04-19', gender: 'female', bloodType: 'B+', phone: '087-123-4567' },
+  { hn: '6701019', firstName: 'เอกชัย', lastName: 'วิไลลักษณ์', dob: '1996-06-26', gender: 'male', bloodType: 'O+', phone: '093-234-5678' },
+  { hn: '6701020', firstName: 'สุกัญญา', lastName: 'แก้วมณี', dob: '1989-12-11', gender: 'female', bloodType: 'A+', phone: '066-345-6789' },
+]
+
 function randomPastDate(daysBack: number): Date {
   const now = Date.now()
   const offset = Math.random() * daysBack * 86400 * 1000
@@ -96,9 +119,10 @@ async function main() {
     }
 
     if (force) {
-      console.log('🔥 --force flag detected. Wiping measurements, devices, and non-admin users...')
+      console.log('🔥 --force flag detected. Wiping measurements, devices, patients, and non-admin users...')
       await db.delete(measurements)
       await db.delete(devices)
+      await db.delete(patients)
       // keep admins to preserve bootstrap identity
       await db.delete(users).where(ne(users.role, 'admin'))
       console.log('   Done.\n')
@@ -138,6 +162,22 @@ async function main() {
       }
     }
 
+    const createdPatients: { id: string; hn: string; name: string }[] = []
+    console.log('\n🏥 Creating patients...')
+    for (const p of DEMO_PATIENTS) {
+      const [created] = await db.insert(patients).values({
+        hn: p.hn,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        dateOfBirth: p.dob,
+        gender: p.gender,
+        bloodType: p.bloodType,
+        phone: p.phone,
+      }).returning({ id: patients.id, hn: patients.hn })
+      createdPatients.push({ ...created, name: `${p.firstName} ${p.lastName}` })
+      console.log(`   ✓ ${p.hn} — ${p.firstName} ${p.lastName}`)
+    }
+
     console.log('\n📊 Creating measurements (inverted parabolic IV curves)...')
     const allRecords: { recordedAt: Date; entry: typeof measurements.$inferInsert; owner: string }[] = []
 
@@ -148,6 +188,7 @@ async function main() {
       for (let i = 0; i < count; i++) {
         const variant = CURVE_VARIANTS[Math.floor(Math.random() * CURVE_VARIANTS.length)]
         const device = userDevices[Math.floor(Math.random() * userDevices.length)]
+        const patient = createdPatients[Math.floor(Math.random() * createdPatients.length)]
         const recordedAt = randomPastDate(30)
         allRecords.push({
           recordedAt,
@@ -155,6 +196,7 @@ async function main() {
           entry: {
             userId: user.id,
             deviceId: device.id,
+            patientId: patient.id,
             sequenceNo: 0,
             label: variant.label,
             dataPoints: invertedParabolicCurve(variant),
@@ -179,7 +221,7 @@ async function main() {
 
     console.log('\n✅ Seeding complete!')
     console.log('━'.repeat(62))
-    console.log(`   Users: ${createdUsers.length}   Devices: ${createdDevices.length}   Measurements: ${totalMeasurements}`)
+    console.log(`   Users: ${createdUsers.length}   Devices: ${createdDevices.length}   Patients: ${createdPatients.length}   Measurements: ${totalMeasurements}`)
     console.log('━'.repeat(62))
     console.log('\n🔑 Login credentials:')
     createdUsers.forEach(u => {

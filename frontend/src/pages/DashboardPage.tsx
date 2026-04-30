@@ -28,7 +28,7 @@ export default function DashboardPage() {
 
   const list = useListView<MeasurementSummary & Record<string, unknown>>({
     data: measurements as (MeasurementSummary & Record<string, unknown>)[],
-    searchKeys: ['measurementNo', 'label', 'deviceName', 'ownerName'],
+    searchKeys: ['measurementNo', 'label', 'deviceName', 'ownerName', 'patientHn', 'patientFirstName', 'patientLastName'],
     defaultSortKey: 'sequenceNo',
     defaultSortDir: 'desc',
   })
@@ -104,6 +104,7 @@ export default function DashboardPage() {
                 <tr>
                   <SortableTh label="No." sortKey="sequenceNo" currentKey={list.sortKey} currentDir={list.sortDir} onSort={list.toggleSort} />
                   <SortableTh label="Date / Time" sortKey="recordedAt" currentKey={list.sortKey} currentDir={list.sortDir} onSort={list.toggleSort} />
+                  <SortableTh label="Patient" sortKey="patientHn" currentKey={list.sortKey} currentDir={list.sortDir} onSort={list.toggleSort} />
                   <SortableTh label="Owner" sortKey="ownerName" currentKey={list.sortKey} currentDir={list.sortDir} onSort={list.toggleSort} />
                   <SortableTh label="Device" sortKey="deviceName" currentKey={list.sortKey} currentDir={list.sortDir} onSort={list.toggleSort} />
                   <SortableTh label="Label" sortKey="label" currentKey={list.sortKey} currentDir={list.sortDir} onSort={list.toggleSort} />
@@ -113,7 +114,7 @@ export default function DashboardPage() {
               </thead>
               <tbody>
                 {list.filtered.length === 0 ? (
-                  <tr><td colSpan={isAdmin ? 7 : 6} style={styles.empty}>No measurements match your filters.</td></tr>
+                  <tr><td colSpan={isAdmin ? 8 : 7} style={styles.empty}>No measurements match your filters.</td></tr>
                 ) : (
                   list.filtered.map((m, idx) => (
                     <tr
@@ -125,6 +126,14 @@ export default function DashboardPage() {
                     >
                       <td style={styles.td}><span style={styles.measurementNo}>{m.measurementNo}</span></td>
                       <td style={styles.td}>{formatDateTime(m.recordedAt)}</td>
+                      <td style={styles.td}>
+                        {m.patientHn ? (
+                          <span title={`${m.patientFirstName} ${m.patientLastName}`}>
+                            <span style={styles.patientHn}>{m.patientHn}</span>
+                            <span style={styles.patientName}> {m.patientFirstName} {m.patientLastName}</span>
+                          </span>
+                        ) : <span style={styles.muted}>—</span>}
+                      </td>
                       <td style={styles.td}>{m.ownerName ?? <span style={styles.muted}>—</span>}</td>
                       <td style={styles.td}>{m.deviceName ?? m.deviceId.slice(0, 8)}</td>
                       <td style={styles.td}>{m.label ?? <span style={styles.muted}>—</span>}</td>
@@ -162,6 +171,8 @@ const styles: Record<string, React.CSSProperties> = {
   td: { padding: '0.75rem 1rem', fontSize: '0.9rem', color: '#333' },
   muted: { color: '#aaa' },
   measurementNo: { fontFamily: 'monospace', fontWeight: 700, color: '#555', fontSize: '0.85rem' },
+  patientHn: { fontFamily: 'monospace', background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 600 },
+  patientName: { fontSize: '0.8rem', color: '#666', marginLeft: '0.25rem' },
   deleteBtn: { background: 'none', border: '1px solid #f5c6c6', color: '#c0392b', borderRadius: '5px', padding: '0.25rem 0.65rem', cursor: 'pointer', fontSize: '0.8rem' },
   filterSelect: { padding: '0.5rem 0.75rem', border: '1px solid #e5e7eb', borderRadius: '8px', fontSize: '0.875rem', background: '#fff', cursor: 'pointer' },
   empty: { padding: '2rem', textAlign: 'center', color: '#9ca3af', fontSize: '0.9rem' },

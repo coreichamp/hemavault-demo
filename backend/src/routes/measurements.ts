@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { db } from '../db/client'
-import { measurements, devices, users, appConfig } from '../db/schema'
+import { measurements, devices, users, appConfig, patients } from '../db/schema'
 import { eq, max } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth'
 import { requireAdmin } from '../middleware/requireAdmin'
@@ -58,10 +58,18 @@ router.get('/', requireAuth, async (_req: Request, res: Response): Promise<void>
       ownerId: users.id,
       ownerName: users.name,
       pointCount: measurements.dataPoints,
+      patientId: measurements.patientId,
+      patientHn: patients.hn,
+      patientFirstName: patients.firstName,
+      patientLastName: patients.lastName,
+      patientGender: patients.gender,
+      patientDateOfBirth: patients.dateOfBirth,
+      patientBloodType: patients.bloodType,
     })
     .from(measurements)
     .leftJoin(devices, eq(measurements.deviceId, devices.id))
     .leftJoin(users, eq(measurements.userId, users.id))
+    .leftJoin(patients, eq(measurements.patientId, patients.id))
     .orderBy(measurements.recordedAt)
 
   const prefix = cfg?.measurementPrefix ?? 'HV'
@@ -80,8 +88,25 @@ router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
   const [cfg] = await db.select().from(appConfig).limit(1)
 
   const [row] = await db
-    .select()
+    .select({
+      id: measurements.id,
+      userId: measurements.userId,
+      deviceId: measurements.deviceId,
+      patientId: measurements.patientId,
+      label: measurements.label,
+      sequenceNo: measurements.sequenceNo,
+      dataPoints: measurements.dataPoints,
+      recordedAt: measurements.recordedAt,
+      createdAt: measurements.createdAt,
+      patientHn: patients.hn,
+      patientFirstName: patients.firstName,
+      patientLastName: patients.lastName,
+      patientGender: patients.gender,
+      patientDateOfBirth: patients.dateOfBirth,
+      patientBloodType: patients.bloodType,
+    })
     .from(measurements)
+    .leftJoin(patients, eq(measurements.patientId, patients.id))
     .where(eq(measurements.id, req.params.id))
     .limit(1)
 
